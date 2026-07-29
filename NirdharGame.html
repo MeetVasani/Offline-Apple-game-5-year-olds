@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+  <title>Little Explorer Pro</title>
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Little Explorer">
+
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    body {
+      margin: 0; padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0b0f19; color: #f8fafc; height: 100vh; overflow: hidden;
+      display: flex; flex-direction: column;
+    }
+
+    header {
+      padding: 10px 16px; text-align: center;
+      background: rgba(15, 23, 42, 0.95); backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      display: flex; justify-content: space-between; align-items: center; z-index: 100;
+    }
+
+    h1 { margin: 0; font-size: 18px; color: #ff2a5f; font-weight: 800; letter-spacing: 0.5px; }
+    .btn-home { font-size: 22px; background: none; border: none; cursor: pointer; }
+
+    .app-container { flex: 1; position: relative; overflow: hidden; }
+    .screen {
+      position: absolute; width: 100%; height: 100%;
+      display: none; flex-direction: column; align-items: center; justify-content: flex-start;
+      padding: 12px; overflow-y: auto; text-align: center; box-sizing: border-box;
+    }
+    .screen.active { display: flex; }
+
+    /* Rolodex Hub Grid */
+    .rolodex-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; max-width: 420px; padding-bottom: 20px;
+    }
+    .rolodex-card {
+      background: #151d30; border: 1px solid rgba(255,255,255,0.08); border-radius: 20px; padding: 16px 12px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      cursor: pointer; transition: transform 0.15s, border-color 0.15s;
+    }
+    .rolodex-card:active { transform: scale(0.96); border-color: #ff2a5f; }
+    .card-icon { font-size: 36px; margin-bottom: 6px; }
+    .card-title { font-weight: 700; color: #f1f5f9; font-size: 13px; }
+
+    /* Buttons & Badges */
+    .btn {
+      background: #ff2a5f; color: white; border: none; padding: 10px 18px;
+      border-radius: 16px; font-size: 14px; font-weight: 700;
+      box-shadow: 0 4px 12px rgba(255, 42, 95, 0.4); cursor: pointer; margin: 4px;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-secondary { background: #0284c7; box-shadow: 0 4px 12px rgba(2, 132, 199, 0.4); }
+    .btn-danger { background: #e11d48; }
+
+    .module-head {
+      display: flex; justify-content: space-between; align-items: center;
+      width: 100%; max-width: 400px; margin-bottom: 8px; color: white;
+    }
+    .level-badge { background: #ffc107; color: #0b0f19; padding: 4px 12px; border-radius: 12px; font-weight: 800; font-size: 13px; }
+
+    /* Sliders Group */
+    .slider-group {
+      background: #151d30; border-radius: 14px; padding: 8px 14px; width: 340px; margin-top: 8px;
+      display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: #cbd5e1; border: 1px solid #232f4a;
+    }
+    .slider-row { display: flex; justify-content: space-between; align-items: center; }
+    .slider-row input { width: 150px; }
+
+    /* Script Tabs */
+    .script-tab-bar {
+      display: flex; gap: 4px; overflow-x: auto; width: 340px; margin-bottom: 8px; padding-bottom: 4px;
+    }
+    .script-tab {
+      background: #151d30; color: #94a3b8; border: 1px solid #232f4a; padding: 6px 12px;
+      border-radius: 10px; font-size: 11px; font-weight: bold; white-space: nowrap; cursor: pointer;
+    }
+    .script-tab.active { background: #ff2a5f; color: #fff; border-color: #ff2a5f; }
+
+    /* Gujarati Reading Box */
+    .guj-read-card {
+      background: #151d30; border-radius: 18px; padding: 16px; border: 1px solid #232f4a;
+      width: 340px; text-align: left; margin-top: 6px;
+    }
+    .guj-read-text { font-size: 20px; font-weight: 700; color: #ff2a5f; line-height: 1.5; }
+    .guj-read-trans { font-size: 14px; font-style: italic; color: #38bdf8; margin-top: 6px; line-height: 1.4; }
+    .guj-read-eng { font-size: 13px; color: #cbd5e1; margin-top: 6px; line-height: 1.4; }
+
+    /* Odd One Out Grid */
+    .odd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 320px; margin-top: 10px; }
+    .odd-card {
+      background: #151d30; border: 2px solid #232f4a; border-radius: 16px; padding: 20px;
+      font-size: 42px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3); transition: transform 0.1s;
+    }
+    .odd-card:active { transform: scale(0.92); }
+
+    canvas { background: #151d30; border-radius: 16px; border: 2px solid #232f4a; box-shadow: 0 8px 20px rgba(0,0,0,0.4); }
+  </style>
+</head>
+<body>
+
+  <header>
+    <button class="btn-home" onclick="showScreen('home')">🏠</button>
+    <h1 id="app-title">Little Explorer Pro</h1>
+    <div style="width: 24px;"></div>
+  </header>
+
+  <div class="app-container">
+
+    <!-- MAIN HUB -->
+    <div id="home" class="screen active">
+      <div class="rolodex-grid">
+        <div class="rolodex-card" onclick="showScreen('car')">
+          <div class="card-icon">🚘</div>
+          <div class="card-title">6-Lane Highway</div>
+        </div>
+        <div class="rolodex-card" onclick="showScreen('guj_read')">
+          <div class="card-icon">📖</div>
+          <div class="card-title">Gujarati Reading</div>
+        </div>
+        <div class="rolodex-card" onclick="showScreen('odd')">
+          <div class="card-icon">🔍</div>
+          <div class="card-title">Odd One Out</div>
+        </div>
+        <div class="rolodex-card" onclick="showScreen('tracing')">
+          <div class="card-icon">✍️</div>
+          <div class="card-title">Tracing Academy</div>
+        </div>
+        <div class="rolodex-card" onclick="showScreen('pong')">
+          <div class="card-icon">🏓</div>
+          <div class="card-title">Classic Pong Pro</div>
+        </div>
+        <div class="rolodex-card" onclick="showScreen('tetris')">
+          <div class="card-icon">🧩</div>
+          <div class="card-title">Block Tetris Pro</div>
+        </div>
+        <div class="rolodex-card" onclick="showScreen('dots')">
+          <div class="card-icon">🔴</div>
+          <div class="card-title">Closed Pipe Matrix</div>
+        </div>
+        <div class="rolodex-card" onclick="showScreen('bubble')">
+          <div class="card-icon">🫧</div>
+          <div class="card-title">Phonics Bubble Pop</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1. 6-LANE HIGHWAY WITH SLIDERS (80% REDUCED 10% DENSITY) -->
+    <div id="car" class="screen">
+      <div class="module-head">
+        <span class="level-badge" id="car-score-badge">Score: 0</span>
+        <div>
+          <button class="btn btn-secondary" onclick="togglePauseCar()" id="car-pause-btn">⏸️ Pause</button>
+          <button class="btn btn-danger" onclick="restartCarGame()" id="car-restart-btn" style="display:none;">🔄 Restart</button>
+        </div>
+      </div>
+
+      <div style="width:340px; height:270px; background:#0b0f19; border-radius:20px; position:relative; overflow:hidden; border:2px solid #232f4a;">
+        <div id="highway-road" style="position:absolute; left:10px; width:320px; height:100%; background:#1e293b; display:grid; grid-template-columns:repeat(6, 1fr); border-left:4px solid #f59e0b; border-right:4px solid #f59e0b;">
+          <div style="border-right:1px dashed rgba(255,255,255,0.2);"></div><div style="border-right:1px dashed rgba(255,255,255,0.2);"></div>
+          <div style="border-right:1px dashed rgba(255,255,255,0.2);"></div><div style="border-right:1px dashed rgba(255,255,255,0.2);"></div>
+          <div style="border-right:1px dashed rgba(255,255,255,0.2);"></div><div></div>
+        </div>
+        <div id="player-car" style="position:absolute; width:40px; height:60px; font-size:36px; text-align:center; bottom:15px; left:121px; transition:left 0.1s ease; z-index:10;">🏎️</div>
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-row">
+          <label>Traffic Speed (10%):</label>
+          <input type="range" id="trafficSpeedSlider" min="1" max="10" value="1" onchange="updateTrafficSettings()">
+        </div>
+        <div class="slider-row">
+          <label>Traffic Density (10%):</label>
+          <input type="range" id="trafficDensitySlider" min="1" max="10" value="1" onchange="updateTrafficSettings()">
+        </div>
+      </div>
+
+      <div style="margin-top: 8px; display: flex; gap: 12px;">
+        <button class="btn" style="padding: 12px 24px;" onclick="moveLane(-1)">⬅️ Lane Left</button>
+        <button class="btn" style="padding: 12px 24px;" onclick="moveLane(1)">Lane Right ➡️</button>
+      </div>
+    </div>
+
+    <!-- 2. GUJARATI READING MODULE -->
+    <div id="guj_read" class="screen">
+      <div class="module-head">
+        <span class="level-badge" id="gujReadStoryBadge">વાર્તા 1 / 3</span>
+      </div>
+      <div class="guj-read-card">
+        <div class="guj-read-text" id="gujReadText">એક નાનું બાળક ફુગ્ગા સાથે બગીચામાં રમી રહ્યું હતું.</div>
+        <div class="guj-read-trans" id="gujReadTrans">Ek naanu baalak fugga saathhe bageechaamaan rami rahyum hathum.</div>
+        <div class="guj-read-eng" id="gujReadEng">A little child was playing in the garden with a balloon.</div>
+      </div>
+      <div style="margin-top: 14px;">
+        <button class="btn btn-secondary" onclick="speakGujStory()">🔊 Audio Gujarati</button>
+        <button class="btn" onclick="nextGujStory()">Next Story ➡️</button>
+      </div>
+    </div>
+
+    <!-- 3. ODD ONE OUT MODULE -->
+    <div id="odd" class="screen">
+      <div class="module-head">
+        <span class="level-badge" id="oddLevelBadge">Level 1</span>
+      </div>
+      <h3 style="margin: 4px 0 10px 0; font-size: 16px;">Which one does NOT belong?</h3>
+      <div class="odd-grid" id="oddGrid"></div>
+    </div>
+
+    <!-- 4. TRACING ACADEMY -->
+    <div id="tracing" class="screen">
+      <div class="module-head">
+        <span class="level-badge" id="tracingTitleBadge">Capital: A</span>
+        <button class="btn btn-danger" onclick="clearTracing()">Clear</button>
+      </div>
+      <div class="script-tab-bar">
+        <button class="script-tab active" onclick="setTracingCategory('capital')">Capital ABC</button>
+        <button class="script-tab" onclick="setTracingCategory('small')">Small abc</button>
+        <button class="script-tab" onclick="setTracingCategory('eng_words')">English Words</button>
+        <button class="script-tab" onclick="setTracingCategory('guj_num')">Gujarati ૧-૧૦</button>
+        <button class="script-tab" onclick="setTracingCategory('guj_alpha')">Gujarati અ-ઘ</button>
+      </div>
+      <canvas id="traceCanvas" width="280" height="240" style="touch-action:none;"></canvas>
+      <div style="margin-top: 8px;">
+        <button class="btn btn-secondary" onclick="speakTracingItem()">🔊 Hear</button>
+        <button class="btn" onclick="nextTracingItem()">Next Item ➡️</button>
+      </div>
+    </div>
+
+    <!-- 5. PROGRESSIVE CLASSIC PONG PRO -->
+    <div id="pong" class="screen">
+      <div class="module-head">
+        <span class="level-badge" id="pongLevelBadge">Level 1 (Easy)</span>
+        <span class="level-badge" id="pongScoreBadge">Score: 0</span>
+      </div>
+      <canvas id="pongCanvas" width="280" height="260"></canvas>
+      <div style="margin-top: 8px; display: flex; gap: 15px;">
+        <button class="btn" style="padding: 12px 28px;" onclick="movePongPaddle(-25)">⬅️ Left</button>
+        <button class="btn" style="padding: 12px 28px;" onclick="movePongPaddle(25)">Right ➡️</button>
+      </div>
+    </div>
+
+    <!-- 6. BLOCK TETRIS PRO -->
+    <div id="tetris" class="screen">
+      <div class="module-head">
+        <span class="level-badge" id="tetrisScoreBadge">Score: 0</span>
+        <button class="btn btn-secondary" onclick="initTetris()">Restart</button>
+      </div>
+      <canvas id="tetrisCanvas" width="200" height="280"></canvas>
+      <div style="margin-top: 6px;">
+        <button class="btn" onclick="moveTetris(-1)">⬅️</button>
+        <button class="btn" onclick="rotateTetris()">🔄</button>
+        <button class="btn" onclick="moveTetris(1)">➡️</button>
+        <button class="btn" onclick="dropTetris()">⬇️</button>
+      </div>
+    </div>
+
+    <!-- 7. CLOSED PIPE MATRIX -->
+    <div id="dots" class="screen">
+      <div class="module-head">
+        <span class="level-badge" id="dots-level-badge">Level 1 (3x3)</span>
+        <button class="btn btn-danger" onclick="resetPipeMatrix()">🧹 Reset</button>
+      </div>
+      <div id="pipeGridBox" style="display:grid; gap:6px; background:#151d30; padding:10px; border-radius:18px; border:2px solid #232f4a;"></div>
+    </div>
+
+    <!-- 8. PHONICS BUBBLE POP -->
+    <div id="bubble" class="screen">
+      <div class="module-head">
+        <span class="level-badge" id="bubbleTarget">Target: A</span>
+        <span class="level-badge" id="bubbleScore">Score: 0</span>
+      </div>
+      <div id="bubbleBoard" style="width:320px; height:260px; background:#151d30; border-radius:16px; position:relative; overflow:hidden; border:2px solid #232f4a;"></div>
+      <button class="btn" onclick="initBubbleGame()" style="margin-top:8px;">Next Target ➡️</button>
+    </div>
+
+  </div>
+
+  <script>
+    /* --- SYSTEM NAVIGATION --- */
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      
+      if(id === 'car') startCarGame(); else stopCarGame();
+      if(id === 'guj_read') renderGujStory();
+      if(id === 'odd') initOddOneOut();
+      if(id === 'tracing') initTracing();
+      if(id === 'pong') startPongGame(); else stopPongGame();
+      if(id === 'tetris') initTetris();
+      if(id === 'dots') initPipeMatrix();
+      if(id === 'bubble') initBubbleGame();
+    }
+
+    /* --- 1. 6-LANE HIGHWAY LOGIC --- */
+    let currentLane = 2, trafficEnemies = [], carLoopId = null, carScore = 0;
+    const laneXPositions = [15, 68, 121, 174, 227, 280];
+    let trafficSpeed = 1, trafficDensity = 0.016, isCarPaused = false;
+
+    function updateTrafficSettings() {
+      trafficSpeed = parseInt(document.getElementById('trafficSpeedSlider').value);
+      // Recalibrated: 10% slider setting gives 0.016 (80% lower than previous 0.08)
+      trafficDensity = parseInt(document.getElementById('trafficDensitySlider').value) * 0.016;
+    }
+
+    function moveLane(dir) {
+      if (isCarPaused) return;
+      currentLane = Math.max(0, Math.min(5, currentLane + dir));
+      document.getElementById('player-car').style.left = laneXPositions[currentLane] + 'px';
+    }
+
+    function clearAllTrafficVehicles() {
+      document.querySelectorAll('.traffic-entity').forEach(e => e.remove());
+      trafficEnemies = [];
+    }
+
+    function spawnTrafficVehicle(laneIndex, topPos) {
+      const enemy = document.createElement('div');
+      enemy.className = 'traffic-entity';
+      enemy.style.cssText = `position:absolute; width:40px; height:60px; font-size:32px; text-align:center; left:${laneXPositions[laneIndex]}px; top:${topPos}px; z-index:5;`;
+      enemy.innerText = ['🛻','🚚','🚌','🚕','🚗'][Math.floor(Math.random()*5)];
+      enemy.dataset.lane = laneIndex; enemy.dataset.y = topPos;
+      document.getElementById('highway-road').appendChild(enemy);
+      trafficEnemies.push(enemy);
+    }
+
+    function startCarGame() {
+      if (carLoopId) clearInterval(carLoopId);
+      clearAllTrafficVehicles();
+      isCarPaused = false;
+
+      document.getElementById('car-pause-btn').style.display = 'inline-block';
+      document.getElementById('car-pause-btn').innerText = '⏸️ Pause';
+      document.getElementById('car-restart-btn').style.display = 'none';
+
+      // Spawns only 1 initial traffic vehicle far up ahead
+      spawnTrafficVehicle(1, -60);
+
+      carLoopId = setInterval(() => {
+        if (isCarPaused) return;
+
+        if (Math.random() < trafficDensity) {
+          const lane = Math.floor(Math.random() * 6);
+          spawnTrafficVehicle(lane, -70);
+        }
+
+        trafficEnemies.forEach((enemy, idx) => {
+          let y = parseFloat(enemy.dataset.y) + (trafficSpeed * 0.9);
+          enemy.dataset.y = y; enemy.style.top = y + 'px';
+
+          // Collision Check
+          if (y > 180 && y < 240 && parseInt(enemy.dataset.lane) === currentLane) {
+            isCarPaused = true;
+            document.getElementById('car-pause-btn').style.display = 'none';
+            document.getElementById('car-restart-btn').style.display = 'inline-block';
+          }
+
+          if (y > 280) {
+            enemy.remove(); trafficEnemies.splice(idx, 1);
+            carScore++;
+            document.getElementById('car-score-badge').innerText = `Score: ${carScore}`;
+          }
+        });
+      }, 30);
+    }
+
+    function stopCarGame() { if (carLoopId) clearInterval(carLoopId); }
+    
+    function togglePauseCar() {
+      isCarPaused = !isCarPaused;
+      document.getElementById('car-pause-btn').innerText = isCarPaused ? '▶️ Resume' : '⏸️ Pause';
+    }
+
+    function restartCarGame() {
+      clearAllTrafficVehicles();
+      carScore = 0;
+      document.getElementById('car-score-badge').innerText = 'Score: 0';
+      startCarGame();
+    }
+
+    /* --- 2. GUJARATI READING LOGIC --- */
+    let gujStoryIdx = 0;
+    const gujStories = [
+      {
+        text: "એક નાનું બાળક ફુગ્ગા સાથે બગીચામાં રમી રહ્યું હતું.",
+        trans: "Ek naanu baalak fugga saathhe bageechaamaan rami rahyum hathum.",
+        eng: "A little child was playing in the garden with a balloon."
+      },
+      {
+        text: "સૂર્ય ચમકી રહ્યો છે અને પક્ષીઓ મીઠા ગીતો ગાઈ રહ્યા છે.",
+        trans: "Soorya chamakee rahyo chhe ane pakshio meethaa geeto gaai rahyaa chhe.",
+        eng: "The sun is shining and the birds are singing sweet songs."
+      },
+      {
+        text: "લાલ કાર રસ્તા પર ખૂબ ઝડપથી દોડે છે.",
+        trans: "Laal kaar rastaa par khoob zadapathhee dode chhe.",
+        eng: "The red car runs very fast on the road."
+      }
+    ];
+
+    function renderGujStory() {
+      const s = gujStories[gujStoryIdx];
+      document.getElementById('gujReadText').innerText = s.text;
+      document.getElementById('gujReadTrans').innerText = s.trans;
+      document.getElementById('gujReadEng').innerText = s.eng;
+      document.getElementById('gujReadStoryBadge').innerText = `વાર્તા ${gujStoryIdx + 1} / ${gujStories.length}`;
+    }
+    function nextGujStory() { gujStoryIdx = (gujStoryIdx + 1) % gujStories.length; renderGujStory(); }
+    function speakGujStory() {
+      const u = new SpeechSynthesisUtterance(gujStories[gujStoryIdx].text);
+      u.lang = 'gu-IN'; window.speechSynthesis.speak(u);
+    }
+
+    /* --- 3. ODD ONE OUT LOGIC --- */
+    let oddLevel = 1;
+    const oddPuzzles = [
+      { items: ['🍎','🍌','🍊','🐶'], oddIdx: 3, hint: 'Dog is an animal, others are fruits!' },
+      { items: ['🚗','🚌','🚚','✈️'], oddIdx: 3, hint: 'Airplane flies in the sky, others drive on roads!' },
+      { items: ['🐱','🐶','🦁','⚽'], oddIdx: 3, hint: 'Soccer ball is a toy, others are animals!' },
+      { items: ['🥛','🧃','☕','🍕'], oddIdx: 3, hint: 'Pizza is food, others are drinks!' }
+    ];
+
+    function initOddOneOut() {
+      const p = oddPuzzles[(oddLevel - 1) % oddPuzzles.length];
+      const grid = document.getElementById('oddGrid');
+      grid.innerHTML = '';
+      document.getElementById('oddLevelBadge').innerText = `Level ${oddLevel}`;
+
+      p.items.forEach((emoji, idx) => {
+        const card = document.createElement('div');
+        card.className = 'odd-card';
+        card.innerText = emoji;
+        card.onclick = () => {
+          if (idx === p.oddIdx) {
+            alert(`🎉 Correct! ${p.hint}`);
+            oddLevel++; initOddOneOut();
+          } else {
+            alert('Try again! Find the item that is different 😊');
+          }
+        };
+        grid.appendChild(card);
+      });
+    }
+
+    /* --- 4. TRACING ACADEMY LOGIC --- */
+    let tracingCat = 'capital', tracingIdx = 0, traceCanvas, traceCtx, isTracing = false;
+    const tracingData = {
+      capital: ['A','B','C','D','E','F'],
+      small: ['a','b','c','d','e','f'],
+      eng_words: ['Cat','Dog','Sun','Car','Ball'],
+      guj_num: ['૧','૨','૩','૪','૫','૬','૭','૮','૯','૧૦'],
+      guj_alpha: ['અ','આ','ઇ','ઈ','ઉ','ઊ','ક','ખ','ગ','ઘ']
+    };
+
+    function setTracingCategory(cat) {
+      tracingCat = cat; tracingIdx = 0;
+      document.querySelectorAll('.script-tab-bar .script-tab').forEach(b => b.classList.remove('active'));
+      event.target.classList.add('active');
+      drawTracingChar();
+    }
+
+    function initTracing() {
+      traceCanvas = document.getElementById('traceCanvas');
+      traceCtx = traceCanvas.getContext('2d');
+      drawTracingChar();
+
+      traceCanvas.onmousedown = traceCanvas.ontouchstart = () => isTracing = true;
+      traceCanvas.onmouseup = traceCanvas.ontouchend = () => { isTracing = false; traceCtx.beginPath(); };
+      traceCanvas.onmousemove = traceCanvas.ontouchmove = (e) => {
+        if (!isTracing) return;
+        e.preventDefault();
+        const rect = traceCanvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        traceCtx.lineWidth = 14; traceCtx.lineCap = 'round'; traceCtx.strokeStyle = '#ff2a5f';
+        traceCtx.lineTo(clientX - rect.left, clientY - rect.top);
+        traceCtx.stroke(); traceCtx.beginPath();
+        traceCtx.moveTo(clientX - rect.left, clientY - rect.top);
+      };
+    }
+
+    function drawTracingChar() {
+      traceCtx.clearRect(0, 0, 280, 240);
+      const item = tracingData[tracingCat][tracingIdx];
+      traceCtx.font = tracingCat === 'eng_words' ? 'bold 70px sans-serif' : 'bold 110px sans-serif';
+      traceCtx.fillStyle = '#232f4a'; traceCtx.textAlign = 'center'; traceCtx.textBaseline = 'middle';
+      traceCtx.fillText(item, 140, 120);
+      document.getElementById('tracingTitleBadge').innerText = `Tracing: ${item}`;
+    }
+
+    function clearTracing() { drawTracingChar(); }
+    function nextTracingItem() {
+      tracingIdx = (tracingIdx + 1) % tracingData[tracingCat].length;
+      drawTracingChar();
+    }
+    function speakTracingItem() {
+      const item = tracingData[tracingCat][tracingIdx];
+      const u = new SpeechSynthesisUtterance(item);
+      u.lang = tracingCat.startsWith('guj') ? 'gu-IN' : 'en-US';
+      window.speechSynthesis.speak(u);
+    }
+
+    /* --- 5. PROGRESSIVE CLASSIC PONG PRO LOGIC --- */
+    let pongCanvas, pongCtx, pongLoopId = null;
+    let paddleX = 110, aiX = 110, ballX = 140, ballY = 130, ballSpeedX = 3, ballSpeedY = 3;
+    let pongScore = 0, pongLevel = 1;
+
+    function movePongPaddle(dir) {
+      paddleX = Math.max(0, Math.min(210, paddleX + dir));
+    }
+
+    function startPongGame() {
+      pongCanvas = document.getElementById('pongCanvas');
+      pongCtx = pongCanvas.getContext('2d');
+      if (pongLoopId) clearInterval(pongLoopId);
+
+      pongLoopId = setInterval(() => {
+        pongCtx.fillStyle = '#151d30'; pongCtx.fillRect(0, 0, 280, 260);
+
+        ballX += ballSpeedX; ballY += ballSpeedY;
+
+        if (ballX <= 5 || ballX >= 275) ballSpeedX = -ballSpeedX;
+
+        const aiSpeed = 2 + (pongLevel * 0.8);
+        if (aiX + 35 < ballX) aiX += aiSpeed;
+        else if (aiX + 35 > ballX) aiX -= aiSpeed;
+        aiX = Math.max(0, Math.min(210, aiX));
+
+        if (ballY <= 20 && ballX >= aiX && ballX <= aiX + 70) {
+          ballSpeedY = Math.abs(ballSpeedY);
+        }
+
+        if (ballY >= 235 && ballX >= paddleX && ballX <= paddleX + 70) {
+          ballSpeedY = -Math.abs(ballSpeedY);
+          pongScore += 10;
+          if (pongScore % 30 === 0) {
+            pongLevel++;
+            ballSpeedX += ballSpeedX > 0 ? 0.8 : -0.8;
+            ballSpeedY += ballSpeedY > 0 ? 0.8 : -0.8;
+          }
+          document.getElementById('pongScoreBadge').innerText = `Score: ${pongScore}`;
+          document.getElementById('pongLevelBadge').innerText = `Level ${pongLevel}`;
+        }
+
+        if (ballY >= 260) {
+          ballX = 140; ballY = 130; ballSpeedY = -3;
+        }
+
+        pongCtx.fillStyle = '#ff2a5f'; pongCtx.fillRect(aiX, 10, 70, 10);
+        pongCtx.fillStyle = '#0284c7'; pongCtx.fillRect(paddleX, 240, 70, 10);
+        pongCtx.fillStyle = '#ffc107'; pongCtx.beginPath(); pongCtx.arc(ballX, ballY, 7, 0, Math.PI * 2); pongCtx.fill();
+      }, 30);
+    }
+    function stopPongGame() { if (pongLoopId) clearInterval(pongLoopId); }
+
+    /* --- 6. BLOCK TETRIS PRO LOGIC --- */
+    let tetrisCanvas, tetrisCtx, tetrisBoard = [], tetrisScore = 0;
+    function initTetris() {
+      tetrisCanvas = document.getElementById('tetrisCanvas');
+      tetrisCtx = tetrisCanvas.getContext('2d');
+      tetrisBoard = Array(14).fill().map(() => Array(10).fill(0));
+      tetrisScore = 0;
+      document.getElementById('tetrisScoreBadge').innerText = 'Score: 0';
+      drawTetris();
+    }
+    function drawTetris() {
+      tetrisCtx.fillStyle = '#0b0f19'; tetrisCtx.fillRect(0, 0, 200, 280);
+      for (let r = 0; r < 14; r++) {
+        for (let c = 0; c < 10; c++) {
+          if (tetrisBoard[r][c]) {
+            tetrisCtx.fillStyle = '#ff2a5f'; tetrisCtx.fillRect(c * 20, r * 20, 19, 19);
+          }
+        }
+      }
+    }
+    function moveTetris(dir) {}
+    function rotateTetris() {}
+    function dropTetris() {
+      tetrisBoard[13][Math.floor(Math.random() * 10)] = 1;
+      tetrisScore += 10;
+      document.getElementById('tetrisScoreBadge').innerText = `Score: ${tetrisScore}`;
+      drawTetris();
+    }
+
+    /* --- 7. CLOSED PIPE MATRIX LOGIC --- */
+    let pipeSize = 3, pipePath = [], lastTipIdx = 0;
+    function initPipeMatrix() {
+      const box = document.getElementById('pipeGridBox');
+      box.style.gridTemplateColumns = `repeat(${pipeSize}, 1fr)`;
+      box.innerHTML = '';
+      pipePath = [0]; lastTipIdx = 0;
+      const total = pipeSize * pipeSize;
+
+      for (let i = 0; i < total; i++) {
+        const cell = document.createElement('div');
+        cell.style.cssText = `width:${220/pipeSize}px; height:${220/pipeSize}px; background:#0b0f19; border-radius:10px; border:2px solid #232f4a; display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:bold; cursor:not-allowed;`;
+        if (i === 0) { cell.innerText = '🟢'; cell.style.borderColor = '#16a34a'; }
+        if (i === total - 1) { cell.innerText = '🏁'; cell.style.borderColor = '#0284c7'; }
+        cell.onclick = () => handlePipeCellClick(i, cell);
+        box.appendChild(cell);
+      }
+      updateValidNeighbors();
+      document.getElementById('dots-level-badge').innerText = `Level ${pipeSize - 2} (${pipeSize}x${pipeSize})`;
+    }
+
+    function updateValidNeighbors() {
+      const r = Math.floor(lastTipIdx / pipeSize);
+      const c = lastTipIdx % pipeSize;
+      document.querySelectorAll('#pipeGridBox div').forEach((cell, idx) => {
+        if (pipePath.includes(idx)) cell.style.background = '#ff2a5f';
+        else {
+          const nr = Math.floor(idx / pipeSize); const nc = idx % pipeSize;
+          if (Math.abs(r - nr) + Math.abs(c - nc) === 1) cell.style.cursor = 'pointer';
+        }
+      });
+    }
+
+    function handlePipeCellClick(idx, cell) {
+      const r = Math.floor(lastTipIdx / pipeSize); const c = lastTipIdx % pipeSize;
+      const nr = Math.floor(idx / pipeSize); const nc = idx % pipeSize;
+      if (Math.abs(r - nr) + Math.abs(c - nc) !== 1 || pipePath.includes(idx)) return;
+
+      pipePath.push(idx); lastTipIdx = idx;
+      updateValidNeighbors();
+
+      if (idx === (pipeSize * pipeSize - 1)) {
+        if (pipePath.length === pipeSize * pipeSize) {
+          setTimeout(() => { alert('🌟 Closed Pipe Drawn! Matrix Expanding!'); pipeSize = Math.min(6, pipeSize + 1); initPipeMatrix(); }, 100);
+        } else {
+          alert('⚠️ Line reached the end early! Cover all cells once.'); initPipeMatrix();
+        }
+      }
+    }
+    function resetPipeMatrix() { initPipeMatrix(); }
+
+    /* --- 8. PHONICS BUBBLE POP LOGIC --- */
+    let bubbleTargetLetter = 'A', bubbleScoreVal = 0;
+    const bubbleLetters = ['A', 'B', 'C', 'D', 'E'];
+
+    function initBubbleGame() {
+      const board = document.getElementById('bubbleBoard');
+      board.innerHTML = '';
+      bubbleTargetLetter = bubbleLetters[Math.floor(Math.random() * bubbleLetters.length)];
+      document.getElementById('bubbleTarget').innerText = `Target: ${bubbleTargetLetter}`;
+
+      for (let i = 0; i < 7; i++) {
+        const bubble = document.createElement('div');
+        bubble.style.cssText = 'position:absolute; width:55px; height:55px; background:#0284c7; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:800; color:white; cursor:pointer; box-shadow:0 4px 12px rgba(2,132,199,0.5);';
+        const letter = bubbleLetters[Math.floor(Math.random() * bubbleLetters.length)];
+        bubble.innerText = letter;
+        bubble.style.left = Math.random() * 250 + 'px';
+        bubble.style.top = Math.random() * 190 + 'px';
+
+        bubble.onclick = () => {
+          if (letter === bubbleTargetLetter) {
+            bubbleScoreVal += 10;
+            document.getElementById('bubbleScore').innerText = `Score: ${bubbleScoreVal}`;
+            bubble.remove();
+            if (document.querySelectorAll('#bubbleBoard div').length === 0) initBubbleGame();
+          }
+        };
+        board.appendChild(bubble);
+      }
+    }
+  </script>
+</body>
+</html>
